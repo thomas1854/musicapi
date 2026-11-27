@@ -36,7 +36,7 @@ public class MusicController {
     }
 
     @PostMapping("")
-    public Music uploadMusic(@Validated @RequestPart("metadata") UploadMusicRequest uploadMusicRequest, @RequestPart("file") MultipartFile multipartFile) throws IOException {
+    public Music uploadMusic(@Validated @RequestPart("metadata") UploadMusicRequest uploadMusicRequest, @RequestPart("file") MultipartFile multipartFile) throws IOException, InterruptedException {
         return musicService.uploadMusic(uploadMusicRequest, multipartFile);
     }
 

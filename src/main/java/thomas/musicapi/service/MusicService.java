@@ -16,6 +16,8 @@ import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.*;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import thomas.musicapi.dto.UpdateMusicRequest;
 import thomas.musicapi.dto.UploadMusicRequest;
 import thomas.musicapi.exception.ResourceAccessDeniedException;
@@ -25,8 +27,13 @@ import thomas.musicapi.model.User;
 import thomas.musicapi.repository.MusicRepository;
 import thomas.musicapi.repository.UserRepository;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.AccessDeniedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,18 +42,38 @@ import java.util.UUID;
 @Service
 public class MusicService {
     private final S3Client s3Client;
+    private final S3Presigner s3Presigner;
     private final UserRepository userRepository;
     private final MusicRepository musicRepository;
+    private final FFmpegService ffmpegService;
     @Value("${music.bucket}")
     String bucket;
 
-    public MusicService(S3Client s3Client, UserRepository userRepository, MusicRepository musicRepository) {
+    public MusicService(S3Client s3Client, UserRepository userRepository, MusicRepository musicRepository, FFmpegService ffmpegService, S3Presigner s3Presigner) {
         this.s3Client = s3Client;
         this.userRepository = userRepository;
         this.musicRepository = musicRepository;
+        this.ffmpegService = ffmpegService;
+        this.s3Presigner = s3Presigner;
     }
 
-    private Music uploadMusicRequestToMusic(UploadMusicRequest uploadMusicRequest, MultipartFile multipartFile, User user, String storageKey) {
+    private String getPresignedURL(String storageKey)
+    {
+        GetObjectRequest getObjectRequest = GetObjectRequest.builder()
+                .bucket(bucket)
+                .key(storageKey)
+                .build();
+
+        GetObjectPresignRequest presignRequest =
+                GetObjectPresignRequest.builder()
+                        .signatureDuration(Duration.ofMinutes(30))
+                        .getObjectRequest(getObjectRequest)
+                        .build();
+
+        return s3Presigner.presignGetObject(presignRequest).url().toString();
+    }
+
+    private Music uploadMusicRequestToMusic(UploadMusicRequest uploadMusicRequest, MultipartFile multipartFile, User user, String storageKey) throws IOException, InterruptedException {
         Music music = new Music();
         music.setTitle(uploadMusicRequest.title());
         music.setUser(user);
@@ -54,13 +81,13 @@ public class MusicService {
         music.setUpdatedAt(LocalDateTime.now());
         music.setStorageKey(storageKey);
         music.setFileSize(multipartFile.getSize());
-        music.setDuration(10L);
+        music.setDuration(ffmpegService.getAudioDuration(getPresignedURL(storageKey)));
         music.setMimeType(multipartFile.getContentType());
         music.setFileName(multipartFile.getOriginalFilename());
         return music;
     }
 
-    public Music uploadMusic(UploadMusicRequest uploadMusicRequest, MultipartFile multipartFile) throws IOException {
+    public Music uploadMusic(UploadMusicRequest uploadMusicRequest, MultipartFile multipartFile) throws IOException, InterruptedException {
         String content = multipartFile.getContentType();
         if (content == null || !content.startsWith("audio/"))
             throw new IllegalArgumentException("File must be audio");

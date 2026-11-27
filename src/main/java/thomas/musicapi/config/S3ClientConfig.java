@@ -8,6 +8,7 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 import java.net.URI;
 
@@ -21,10 +22,13 @@ public class S3ClientConfig {
     private String endpoint;
 
     @Bean
-    S3Client s3Client()
-    {
+    S3Client s3Client() {
         AwsBasicCredentials awsBasicCredentials = AwsBasicCredentials.create(accessKey, secretKey);
-        return S3Client.builder().endpointOverride(URI.create(endpoint)).credentialsProvider(StaticCredentialsProvider.create(awsBasicCredentials))
-                .region(Region.AF_SOUTH_1).serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build()).build();
+        return S3Client.builder().endpointOverride(URI.create(endpoint)).credentialsProvider(StaticCredentialsProvider.create(awsBasicCredentials)).region(Region.AF_SOUTH_1).serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build()).build();
+    }
+
+    @Bean
+    public S3Presigner s3Presigner() {
+        return S3Presigner.builder().endpointOverride(URI.create(endpoint)).credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(accessKey, secretKey))).region(Region.AF_SOUTH_1).serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build()).build();
     }
 }

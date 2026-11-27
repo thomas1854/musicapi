@@ -17,7 +17,7 @@ public class Music {
     private String storageKey;
     private String mimeType;
     private Long fileSize; // In bytes
-    private Long duration; // In seconds
+    private Long duration; // In milliseconds
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
