@@ -8,6 +8,14 @@ services:
       POSTGRES_PASSWORD: postgrespassword
     ports:
       - "5433:5432"
+  redis:
+      image: redis:7-alpine
+      container_name: redis
+      ports:
+        - "6379:6379"
+      volumes:
+        - redis_data:/data
+      command: redis-server --appendonly yes
   object-storage:
     image: quay.io/minio/minio
     container_name: minio
@@ -26,3 +34,4 @@ services:
       MINIO_ROOT_PASSWORD: minioadmin
 volumes:
   minio_data:
+  redis_data:

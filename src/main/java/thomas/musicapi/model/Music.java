@@ -3,12 +3,13 @@ package thomas.musicapi.model;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Fetch;
 
+import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
 @Entity
 @Table(name = "musics")
-public class Music {
+public class Music implements Serializable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long musicId;

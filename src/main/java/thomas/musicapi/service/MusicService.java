@@ -2,6 +2,8 @@ package thomas.musicapi.service;
 
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -46,15 +48,17 @@ public class MusicService {
     private final UserRepository userRepository;
     private final MusicRepository musicRepository;
     private final FFmpegService ffmpegService;
+    private final MusicCacheService musicCacheService;
     @Value("${music.bucket}")
     String bucket;
 
-    public MusicService(S3Client s3Client, UserRepository userRepository, MusicRepository musicRepository, FFmpegService ffmpegService, S3Presigner s3Presigner) {
+    public MusicService(S3Client s3Client, UserRepository userRepository, MusicRepository musicRepository, FFmpegService ffmpegService, S3Presigner s3Presigner, MusicCacheService musicCacheService) {
         this.s3Client = s3Client;
         this.userRepository = userRepository;
         this.musicRepository = musicRepository;
         this.ffmpegService = ffmpegService;
         this.s3Presigner = s3Presigner;
+        this.musicCacheService = musicCacheService;
     }
 
     private String getPresignedURL(String storageKey)
@@ -106,6 +110,7 @@ public class MusicService {
         return musicRepository.save(music);
     }
 
+    @CacheEvict(value = "musics", key = "#id")
     public void deleteMusic(Long id) {
         Music music = musicRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Music not found"));
 
@@ -126,6 +131,7 @@ public class MusicService {
     }
 
     @Transactional
+    @CacheEvict(value = "musics", key = "#id")
     public Music updateMusic(Long id, UpdateMusicRequest updateMusicRequest, MultipartFile multipartFile) throws IOException {
         Music music = musicRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Music not found"));
 
@@ -166,11 +172,11 @@ public class MusicService {
     }
 
     public Music getMusicById(Long id) {
-        return musicRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Music not found"));
+        return musicCacheService.getMusicById(id);
     }
 
     public ResponseInputStream<GetObjectResponse> streamingResponseBody(int startByte, int endByte, Long musicId) {
-        Music music = musicRepository.findById(musicId).orElseThrow(() -> new ResourceNotFoundException("Music not found"));
+        Music music = getMusicById(musicId);
         GetObjectRequest getObjectRequest = GetObjectRequest.builder().bucket(bucket).key(music.getStorageKey()).range("bytes=" + startByte + "-" + endByte).build();
         return s3Client.getObject(getObjectRequest);
     }
