@@ -47,7 +47,7 @@ public class MusicController {
     }
 
     @PatchMapping("/{id}")
-    public Music updateMusic(@PathVariable Long id, @Nullable @RequestPart("metadata") UpdateMusicRequest updateMusicRequest, @Nullable @RequestPart("file") MultipartFile multipartFile) throws IOException {
+    public Music updateMusic(@PathVariable Long id, @Nullable @RequestPart("metadata") UpdateMusicRequest updateMusicRequest, @Nullable @RequestPart("file") MultipartFile multipartFile) throws IOException, InterruptedException {
         return musicService.updateMusic(id, updateMusicRequest, multipartFile);
     }
 

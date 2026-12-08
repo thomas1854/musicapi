@@ -49,6 +49,7 @@ public class MusicService {
     private final MusicRepository musicRepository;
     private final FFmpegService ffmpegService;
     private final MusicCacheService musicCacheService;
+
     @Value("${music.bucket}")
     String bucket;
 
@@ -101,12 +102,10 @@ public class MusicService {
         User user = userRepository.findByUsername(authentication.getName());
 
         String storageKey = UUID.randomUUID() + "_" + multipartFile.getOriginalFilename();
-
         PutObjectRequest putObjectRequest = PutObjectRequest.builder().bucket(bucket).key(storageKey).contentType(multipartFile.getContentType()).build();
-        s3Client.putObject(putObjectRequest, RequestBody.fromBytes(multipartFile.getBytes()));
+        s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(multipartFile.getInputStream(), multipartFile.getSize()));
 
         Music music = uploadMusicRequestToMusic(uploadMusicRequest, multipartFile, user, storageKey);
-        System.out.println(storageKey);
         return musicRepository.save(music);
     }
 
@@ -132,7 +131,7 @@ public class MusicService {
 
     @Transactional
     @CacheEvict(value = "musics", key = "#id")
-    public Music updateMusic(Long id, UpdateMusicRequest updateMusicRequest, MultipartFile multipartFile) throws IOException {
+    public Music updateMusic(Long id, UpdateMusicRequest updateMusicRequest, MultipartFile multipartFile) throws IOException, InterruptedException {
         Music music = musicRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Music not found"));
 
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -154,16 +153,16 @@ public class MusicService {
 
             String newStorageKey = UUID.randomUUID() + "_" + multipartFile.getOriginalFilename();
             PutObjectRequest putObjectRequest = PutObjectRequest.builder().bucket(bucket).key(newStorageKey).contentType(multipartFile.getContentType()).build();
-            s3Client.putObject(putObjectRequest, RequestBody.fromBytes(multipartFile.getBytes()));
+            s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(multipartFile.getInputStream(), multipartFile.getSize()));
 
-            music.setUpdatedAt(LocalDateTime.now());
             music.setStorageKey(newStorageKey);
             music.setFileSize(multipartFile.getSize());
-            music.setDuration(10L);
+            music.setDuration(ffmpegService.getAudioDuration(getPresignedURL(newStorageKey)));
             music.setMimeType(multipartFile.getContentType());
             music.setFileName(multipartFile.getOriginalFilename());
         }
 
+        music.setUpdatedAt(LocalDateTime.now());
         return music;
     }
 
