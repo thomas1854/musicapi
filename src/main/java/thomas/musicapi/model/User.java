@@ -2,10 +2,9 @@ package thomas.musicapi.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Email;
+import org.hibernate.annotations.CreationTimestamp;
 
-import java.time.LocalDateTime;
-import java.util.Date;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.Set;
 
@@ -24,12 +23,14 @@ public class User {
     @JsonIgnore
     private String password;
 
-    LocalDateTime createdAt;
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    Instant createdAt;
 
     private String userRole;
 
     @JsonIgnore
-    @ManyToMany
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "followers",
             joinColumns = @JoinColumn(name = "followed_by_id"),
@@ -38,15 +39,11 @@ public class User {
     Set<User> following;
 
     @JsonIgnore
-    @ManyToMany(mappedBy = "following")
+    @ManyToMany(mappedBy = "following", fetch = FetchType.LAZY)
     Set<User> followedBy;
 
-    public User(Long userId, Set<User> followedBy, Set<User> following, String userRole, LocalDateTime createdAt, String password, String email, String username) {
-        this.userId = userId;
-        this.followedBy = followedBy;
-        this.following = following;
+    public User(String userRole, String password, String email, String username) {
         this.userRole = userRole;
-        this.createdAt = createdAt;
         this.password = password;
         this.email = email;
         this.username = username;
@@ -59,10 +56,6 @@ public class User {
 
     public Long getUserId() {
         return userId;
-    }
-
-    public void setUserId(Long userId) {
-        this.userId = userId;
     }
 
     public String getUsername() {
@@ -89,12 +82,8 @@ public class User {
         this.password = password;
     }
 
-    public LocalDateTime getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
     }
 
     public String getUserRole() {
@@ -109,16 +98,8 @@ public class User {
         return following;
     }
 
-    public void setFollowing(Set<User> following) {
-        this.following = following;
-    }
-
     public Set<User> getFollowedBy() {
         return followedBy;
-    }
-
-    public void setFollowedBy(Set<User> followedBy) {
-        this.followedBy = followedBy;
     }
 
     @Override

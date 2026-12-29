@@ -17,7 +17,7 @@ import java.util.function.Function;
 @Service
 public class JwtService {
     @Value("${jwt.secret}")
-    private String SECRET_KEY ;
+    private String SECRET_KEY;
 
     public String extractUsername(String token)
     {
@@ -42,23 +42,6 @@ public class JwtService {
     {
         return Jwts.builder().claims(extraClaims).subject(userDetails.getUsername()).issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 24)).signWith(getSigningKey(), Jwts.SIG.HS256).compact();
-    }
-
-    // TODO: Remove isTokenValid and rely solely on isTokenExpired, since users are loaded by username and the token's subject must match.
-    public boolean isTokenValid(String token, UserDetails userDetails)
-    {
-        final String username = extractUsername(token);
-        return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
-    }
-
-    private boolean isTokenExpired(String token)
-    {
-        return extractExpiration(token).before(new Date());
-    }
-
-    private Date extractExpiration(String token)
-    {
-        return extractClaim(token, Claims::getExpiration);
     }
 
     private Claims extractAllClaims(String token)

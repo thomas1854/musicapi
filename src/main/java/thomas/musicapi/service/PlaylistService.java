@@ -17,7 +17,6 @@ import thomas.musicapi.repository.MusicRepository;
 import thomas.musicapi.repository.PlaylistRepository;
 import thomas.musicapi.repository.UserRepository;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -34,30 +33,25 @@ public class PlaylistService {
 
     private Playlist createPlaylistRequestToPlaylist(CreatePlaylistRequest createPlaylistRequest, User user)
     {
-        Playlist playlist = new Playlist();
-        playlist.setTitle(createPlaylistRequest.title());
-        playlist.setDescription(createPlaylistRequest.description());
-        playlist.setCreatedAt(LocalDateTime.now());
-        playlist.setUpdatedAt(LocalDateTime.now());
-        playlist.setUser(user);
-        return playlist;
+        return new Playlist(createPlaylistRequest.title(), createPlaylistRequest.description(), user);
     }
-    public Playlist createPlaylist(CreatePlaylistRequest createPlaylistRequest) {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null)
+
+    public Playlist createPlaylist(CreatePlaylistRequest createPlaylistRequest, String username) {
+
+        if (username == null)
             throw new UsernameNotFoundException("Authentication required");
-        User user = userRepository.findByUsername(authentication.getName());
+
+        User user = userRepository.findByUsername(username);
         Playlist playlist = createPlaylistRequestToPlaylist(createPlaylistRequest, user);
         return playlistRepository.save(playlist);
     }
 
-    public void deletePlaylist(Long id) {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null)
+    public void deletePlaylist(Long id, String username) {
+        if (username == null)
             throw new UsernameNotFoundException("Authentication required");
         Playlist playlist = playlistRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("playlist not found"));
 
-        if (!playlist.getUser().getUsername().equals(authentication.getName()))
+        if (!playlist.getUser().getUsername().equals(username))
             throw new ResourceAccessDeniedException("You do not have access to delete this resource");
 
         playlistRepository.deleteById(id);
@@ -73,33 +67,31 @@ public class PlaylistService {
     }
 
     @Transactional
-    public Playlist updatePlaylist(Long id, UpdatePlaylistRequest updatePlaylistRequest)
+    public Playlist updatePlaylist(Long id, UpdatePlaylistRequest updatePlaylistRequest, String username)
     {
         Playlist playlist = playlistRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Playlist not found"));
 
-        Authentication authentication =  SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null)
+        if (username == null)
             throw new UsernameNotFoundException("Authentication required");
 
-        if(!playlist.getUser().getUsername().equals(authentication.getName()))
+        if(!playlist.getUser().getUsername().equals(username))
             throw new ResourceAccessDeniedException("You do not have access to update this resource");
 
         if (updatePlaylistRequest != null && updatePlaylistRequest.title() != null)
             playlist.setTitle(updatePlaylistRequest.title());
         if (updatePlaylistRequest != null && updatePlaylistRequest.description() != null)
             playlist.setDescription(updatePlaylistRequest.description());
-        playlist.setUpdatedAt(LocalDateTime.now());
         return playlist;
     }
 
     @Transactional
-    public void addMusicPlaylist(Long playlistId, AddDeleteMusicPlaylistRequest addDeleteMusicPlaylistRequest) {
+    public void addMusicPlaylist(Long playlistId, AddDeleteMusicPlaylistRequest addDeleteMusicPlaylistRequest, String username) {
         Playlist playlist = playlistRepository.findById(playlistId).orElseThrow(() -> new ResourceNotFoundException("playlist not found"));
-        Authentication authentication =  SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null)
+
+        if (username == null)
             throw new UsernameNotFoundException("Authentication required");
 
-        if(!playlist.getUser().getUsername().equals(authentication.getName()))
+        if(!playlist.getUser().getUsername().equals(username))
             throw new ResourceAccessDeniedException("You do not have access to update this resource");
 
         Long[] musicIds = addDeleteMusicPlaylistRequest.musicIds();
@@ -111,14 +103,13 @@ public class PlaylistService {
     }
 
     @Transactional
-    public void deleteMusicPlaylist(Long playlistId, AddDeleteMusicPlaylistRequest addDeleteMusicPlaylistRequest) {
+    public void deleteMusicPlaylist(Long playlistId, AddDeleteMusicPlaylistRequest addDeleteMusicPlaylistRequest, String username) {
         Playlist playlist = playlistRepository.findById(playlistId).orElseThrow(() -> new ResourceNotFoundException("playlist not found"));
 
-        Authentication authentication =  SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null)
+        if (username == null)
             throw new UsernameNotFoundException("Authentication required");
 
-        if(!playlist.getUser().getUsername().equals(authentication.getName()))
+        if(!playlist.getUser().getUsername().equals(username))
             throw new ResourceAccessDeniedException("You do not have access to update this resource");
 
         Long[] musicIds = addDeleteMusicPlaylistRequest.musicIds();

@@ -1,10 +1,12 @@
 package thomas.musicapi.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Objects;
 
 @Entity
@@ -19,36 +21,33 @@ public class Music implements Serializable {
     private String mimeType;
     private Long fileSize; // In bytes
     private Long duration; // In milliseconds
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
 
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
 
+    @UpdateTimestamp
+    private Instant updatedAt;
+
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    public Music() {
-    }
+    public Music() {}
 
-    public Music(Long musicId, String title, String fileName, String storageKey, String mimeType, Long fileSize, Long duration, LocalDateTime createdAt, LocalDateTime updatedAt, User user) {
-        this.musicId = musicId;
+    public Music(String title, String fileName, String storageKey, String mimeType, Long fileSize, Long duration, User user) {
         this.title = title;
         this.fileName = fileName;
         this.storageKey = storageKey;
         this.mimeType = mimeType;
         this.fileSize = fileSize;
         this.duration = duration;
-        this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
         this.user = user;
     }
 
     public Long getMusicId() {
         return musicId;
-    }
-
-    public void setMusicId(Long musicId) {
-        this.musicId = musicId;
     }
 
     public String getTitle() {
@@ -99,20 +98,12 @@ public class Music implements Serializable {
         this.duration = duration;
     }
 
-    public LocalDateTime getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
+    public Instant getUpdatedAt() {
         return updatedAt;
-    }
-
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
     }
 
     public User getUser() {

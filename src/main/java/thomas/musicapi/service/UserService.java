@@ -39,12 +39,10 @@ public class UserService {
 
     private User signupRequestToUser(SignupRequest signupRequest) {
         User user = new User();
-        LocalDateTime currentDateTime = LocalDateTime.now();
         user.setUsername(signupRequest.username());
         user.setPassword(passwordEncoder.encode(signupRequest.password()));
         user.setEmail(signupRequest.email());
         user.setUserRole("USER");
-        user.setCreatedAt(currentDateTime);
         return user;
     }
 
@@ -66,16 +64,15 @@ public class UserService {
     }
 
     @Transactional
-    public void follow(String username) {
+    public void follow(String username, String currentAuthUsername) {
         User followedUser = userRepository.findByUsername(username);
         if (followedUser == null)
             throw new UsernameNotFoundException("followed user not found");
 
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null)
+        if (currentAuthUsername == null)
             throw new UsernameNotFoundException("Authentication required");
 
-        User followingUser = userRepository.findByUsername(authentication.getName());
+        User followingUser = userRepository.findByUsername(currentAuthUsername);
         if (followingUser == null)
             throw new UsernameNotFoundException("Authentication required");
 
@@ -103,16 +100,15 @@ public class UserService {
     }
 
     @Transactional
-    public void unfollow(String username) {
+    public void unfollow(String username, String currentAuthUsername) {
         User followedUser = userRepository.findByUsername(username);
         if (followedUser == null)
             throw new UsernameNotFoundException("followed user not found");
 
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null)
+        if (currentAuthUsername == null)
             throw new UsernameNotFoundException("Authentication required");
 
-        User followingUser = userRepository.findByUsername(authentication.getName());
+        User followingUser = userRepository.findByUsername(currentAuthUsername);
         if (followingUser == null)
             throw new UsernameNotFoundException("Authentication required");
 

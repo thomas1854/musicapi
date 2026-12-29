@@ -1,13 +1,11 @@
 package thomas.musicapi.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
 import org.apache.coyote.BadRequestException;
 import org.jspecify.annotations.Nullable;
-import org.springframework.data.util.Pair;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -36,19 +34,19 @@ public class MusicController {
     }
 
     @PostMapping("")
-    public Music uploadMusic(@Validated @RequestPart("metadata") UploadMusicRequest uploadMusicRequest, @RequestPart("file") MultipartFile multipartFile) throws IOException, InterruptedException {
-        return musicService.uploadMusic(uploadMusicRequest, multipartFile);
+    public Music uploadMusic(@Validated @RequestPart("metadata") UploadMusicRequest uploadMusicRequest, @RequestPart("file") MultipartFile multipartFile, @AuthenticationPrincipal(expression = "username") String username) throws IOException, InterruptedException {
+        return musicService.uploadMusic(uploadMusicRequest, multipartFile, username);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteMusic(@PathVariable Long id) {
-        musicService.deleteMusic(id);
+    public ResponseEntity<?> deleteMusic(@PathVariable Long id, @AuthenticationPrincipal(expression = "username") String username) {
+        musicService.deleteMusic(id, username);
         return ResponseEntity.ok().body(Map.of("message", "Music deleted successfully"));
     }
 
     @PatchMapping("/{id}")
-    public Music updateMusic(@PathVariable Long id, @Nullable @RequestPart("metadata") UpdateMusicRequest updateMusicRequest, @Nullable @RequestPart("file") MultipartFile multipartFile) throws IOException, InterruptedException {
-        return musicService.updateMusic(id, updateMusicRequest, multipartFile);
+    public Music updateMusic(@PathVariable Long id, @Nullable @RequestPart("metadata") UpdateMusicRequest updateMusicRequest, @Nullable @RequestPart("file") MultipartFile multipartFile, @AuthenticationPrincipal(expression = "username") String username) throws IOException, InterruptedException {
+        return musicService.updateMusic(id, updateMusicRequest, multipartFile, username);
     }
 
     @GetMapping("")
@@ -65,7 +63,6 @@ public class MusicController {
     // For testing in browser audio player: @CrossOrigin(origins = "http://127.0.0.1:5500/")
     @GetMapping("stream/{id}")
     public ResponseEntity<StreamingResponseBody> streamMusic(HttpServletRequest request, @PathVariable Long id) throws BadRequestException {
-        // TODO: Avoid querying the music object for every range request.
         Music music = musicService.getMusicById(id);
         List<Integer> byteRanges;
         if (request.getHeader("Range") == null

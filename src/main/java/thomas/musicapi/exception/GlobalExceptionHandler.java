@@ -1,11 +1,9 @@
 package thomas.musicapi.exception;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.security.access.AccessDeniedException;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.HashMap;
@@ -13,57 +11,46 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-    @ResponseStatus(HttpStatus.CONFLICT)
     @ExceptionHandler(UsernameExistsException.class)
-    public Map<String, String> handleUsernameExistsException(UsernameExistsException exception)
+    public ResponseEntity<Error> handleUsernameExistsException(UsernameExistsException exception)
     {
-        Map<String, String> error = new HashMap<>();
-        error.put("message", exception.getMessage());
-        return error;
+        ErrorCode code = ErrorCode.USERNAME_TAKEN;
+        return ResponseEntity.status(code.status).body(new Error(code, exception.getMessage(), null));
     }
 
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ExceptionHandler(IllegalArgumentException.class)
-    public Map<String, String> handleIllegalArgumentException(IllegalArgumentException exception)
+    public ResponseEntity<Error> handleIllegalArgumentException(IllegalArgumentException exception)
     {
-        Map<String, String> error = new HashMap<>();
-        error.put("message", exception.getMessage());
-        return error;
+        ErrorCode code = ErrorCode.VALIDATION_FAILED;
+        return ResponseEntity.status(code.status).body(new Error(code, exception.getMessage(), null));
     }
 
-    @ResponseStatus(HttpStatus.UNAUTHORIZED)
     @ExceptionHandler(UsernameNotFoundException.class)
-    public Map<String, String> handleUsernameNotFoundException(UsernameNotFoundException exception)
+    public ResponseEntity<Error> handleUsernameNotFoundException(UsernameNotFoundException exception)
     {
-        Map<String, String> error = new HashMap<>();
-        error.put("message", exception.getMessage());
-        return error;
+        ErrorCode code = ErrorCode.INVALID_CREDENTIALS;
+        return ResponseEntity.status(code.status).body(new Error(code, exception.getMessage(), null));
     }
 
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public Map<String, String> handleValidExceptions(MethodArgumentNotValidException exception) {
-        Map<String, String> errors = new HashMap<>();
+    public ResponseEntity<Error> handleValidExceptions(MethodArgumentNotValidException exception) {
+        Map<String, String> fields = new HashMap<>();
         exception.getBindingResult().getFieldErrors().forEach((error) -> {
-            errors.put(error.getField(), error.getDefaultMessage());
+            fields.put(error.getField(), error.getDefaultMessage());
         });
-        return errors;
+        ErrorCode code = ErrorCode.VALIDATION_FAILED;
+        return ResponseEntity.status(code.status).body(new Error(code, "fill in fields", fields));
     }
 
-
-    @ResponseStatus(HttpStatus.FORBIDDEN)
     @ExceptionHandler(ResourceAccessDeniedException.class)
-    public Map<String, String> handleResourceAccessDeniedException(ResourceAccessDeniedException exception) {
-        Map<String, String> errors = new HashMap<>();
-        errors.put("message", exception.getMessage());
-        return errors;
+    public ResponseEntity<Error> handleResourceAccessDeniedException(ResourceAccessDeniedException exception) {
+        ErrorCode code = ErrorCode.ACCESS_DENIED;
+        return ResponseEntity.status(code.status).body(new Error(code, exception.getMessage(), null));
     }
 
-    @ResponseStatus(HttpStatus.NOT_FOUND)
     @ExceptionHandler(ResourceNotFoundException.class)
-    public Map<String, String> handleResourceNotFoundException(ResourceNotFoundException exception) {
-        Map<String, String> errors = new HashMap<>();
-        errors.put("message", exception.getMessage());
-        return errors;
+    public ResponseEntity<Error> handleResourceNotFoundException(ResourceNotFoundException exception) {
+        ErrorCode code = ErrorCode.RESOURCE_NOT_FOUND;
+        return ResponseEntity.status(code.status).body(new Error(code, exception.getMessage(), null));
     }
 }

@@ -1,8 +1,11 @@
 package thomas.musicapi.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Set;
 
 @Entity
@@ -13,32 +16,33 @@ public class Playlist {
     private Long playlistId;
     private String title;
     private String description;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @UpdateTimestamp
+    private Instant updatedAt;
+
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     User user;
 
-    @ManyToMany
+    @JsonIgnore
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "playlist_musics", joinColumns = @JoinColumn(name = "playlist_id"), inverseJoinColumns = @JoinColumn(name = "music_id"))
     Set<Music> musics;
 
-    public Playlist(Long playlistId, String title, String description, LocalDateTime createdAt, LocalDateTime updatedAt, Set<Music> musics, User user) {
-        this.playlistId = playlistId;
+    public Playlist(String title, String description, User user) {
         this.title = title;
         this.description = description;
-        this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
         this.musics = musics;
         this.user = user;
     }
 
     public Set<Music> getMusics() {
         return musics;
-    }
-
-    public void setMusics(Set<Music> musics) {
-        this.musics = musics;
     }
 
     public Playlist() {
@@ -56,10 +60,6 @@ public class Playlist {
         return playlistId;
     }
 
-    public void setPlaylistId(Long playlistId) {
-        this.playlistId = playlistId;
-    }
-
     public String getDescription() {
         return description;
     }
@@ -68,20 +68,12 @@ public class Playlist {
         this.description = description;
     }
 
-    public LocalDateTime getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
+    public Instant getUpdatedAt() {
         return updatedAt;
-    }
-
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
     }
 
     public User getUser() {

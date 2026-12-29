@@ -3,17 +3,9 @@ package thomas.musicapi.service;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.stereotype.Controller;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
-import software.amazon.awssdk.awscore.exception.AwsServiceException;
 import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -29,15 +21,8 @@ import thomas.musicapi.model.User;
 import thomas.musicapi.repository.MusicRepository;
 import thomas.musicapi.repository.UserRepository;
 
-import java.io.File;
 import java.io.IOException;
-import java.nio.file.AccessDeniedException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.Duration;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -79,27 +64,19 @@ public class MusicService {
     }
 
     private Music uploadMusicRequestToMusic(UploadMusicRequest uploadMusicRequest, MultipartFile multipartFile, User user, String storageKey) throws IOException, InterruptedException {
-        Music music = new Music();
-        music.setTitle(uploadMusicRequest.title());
-        music.setUser(user);
-        music.setCreatedAt(LocalDateTime.now());
-        music.setUpdatedAt(LocalDateTime.now());
-        music.setStorageKey(storageKey);
-        music.setFileSize(multipartFile.getSize());
-        music.setDuration(ffmpegService.getAudioDuration(getPresignedURL(storageKey)));
-        music.setMimeType(multipartFile.getContentType());
-        music.setFileName(multipartFile.getOriginalFilename());
-        return music;
+        Long duration = ffmpegService.getAudioDuration(getPresignedURL(storageKey));
+        return new Music(uploadMusicRequest.title(), multipartFile.getOriginalFilename(), storageKey, multipartFile.getContentType(), multipartFile.getSize(), duration, user);
     }
 
-    public Music uploadMusic(UploadMusicRequest uploadMusicRequest, MultipartFile multipartFile) throws IOException, InterruptedException {
+    public Music uploadMusic(UploadMusicRequest uploadMusicRequest, MultipartFile multipartFile, String username) throws IOException, InterruptedException {
         String content = multipartFile.getContentType();
         if (content == null || !content.startsWith("audio/"))
             throw new IllegalArgumentException("File must be audio");
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null)
+
+        if (username == null)
             throw new UsernameNotFoundException("Authentication required");
-        User user = userRepository.findByUsername(authentication.getName());
+
+        User user = userRepository.findByUsername(username);
 
         String storageKey = UUID.randomUUID() + "_" + multipartFile.getOriginalFilename();
         PutObjectRequest putObjectRequest = PutObjectRequest.builder().bucket(bucket).key(storageKey).contentType(multipartFile.getContentType()).build();
@@ -110,14 +87,13 @@ public class MusicService {
     }
 
     @CacheEvict(value = "musics", key = "#id")
-    public void deleteMusic(Long id) {
+    public void deleteMusic(Long id, String username) {
         Music music = musicRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Music not found"));
 
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null)
+        if (username == null)
             throw new UsernameNotFoundException("Authentication required");
 
-        if (!music.getUser().getUsername().equals(authentication.getName()))
+        if (!music.getUser().getUsername().equals(username))
             throw new ResourceAccessDeniedException("You do not have access to delete this resource");
 
         DeleteObjectRequest request = DeleteObjectRequest.builder()
@@ -131,14 +107,13 @@ public class MusicService {
 
     @Transactional
     @CacheEvict(value = "musics", key = "#id")
-    public Music updateMusic(Long id, UpdateMusicRequest updateMusicRequest, MultipartFile multipartFile) throws IOException, InterruptedException {
+    public Music updateMusic(Long id, UpdateMusicRequest updateMusicRequest, MultipartFile multipartFile, String username) throws IOException, InterruptedException {
         Music music = musicRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Music not found"));
 
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null)
+        if (username == null)
             throw new UsernameNotFoundException("Authentication required");
 
-        if (!music.getUser().getUsername().equals(authentication.getName()))
+        if (!music.getUser().getUsername().equals(username))
             throw new ResourceAccessDeniedException("You do not have access to update this resource");
 
         if (updateMusicRequest != null && updateMusicRequest.title() != null)
@@ -161,8 +136,6 @@ public class MusicService {
             music.setMimeType(multipartFile.getContentType());
             music.setFileName(multipartFile.getOriginalFilename());
         }
-
-        music.setUpdatedAt(LocalDateTime.now());
         return music;
     }
 
